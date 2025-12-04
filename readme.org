@@ -1,0 +1,212 @@
+#+TITLE: Quickshell Configs
+#+AUTHOR: Tony, btw
+
+* Table of Contents :toc:
+- [[#intro][Intro]]
+- [[#installing-quickshell][Installing Quickshell]]
+  - [[#nixos][NixOS]]
+  - [[#arch-linux][Arch Linux]]
+  - [[#gentoo][Gentoo]]
+- [[#using-these-configs][Using These Configs]]
+  - [[#hyprland][Hyprland]]
+  - [[#sway][Sway]]
+- [[#customization][Customization]]
+- [[#features][Features]]
+
+* Intro
+
+These are my Quickshell bar configs for Hyprland and Sway. Quickshell is a Qt/QML based shell framework that lets you build custom desktop widgets - bars, dashboards, whatever you want really.
+
+Both configs have the same feature set and visual style, just adapted for each compositor's IPC.
+
+* Installing Quickshell
+
+You need to install Quickshell first before you can use these configs. Here's how to do it on different distros.
+
+** NixOS
+
+The easiest way. Just add it to your system packages:
+
+#+begin_src nix
+{
+  environment.systemPackages = with pkgs; [
+    quickshell
+  ];
+}
+#+end_src
+
+Then rebuild:
+
+#+begin_src sh
+sudo nixos-rebuild switch
+#+end_src
+
+If you want the latest git version, you can use the flake:
+
+#+begin_src nix
+{
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    quickshell.url = "github:outfoxxed/quickshell";
+  };
+
+  outputs = { self, nixpkgs, quickshell, ... }: {
+    nixosConfigurations.yourhost = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      modules = [
+        ({ pkgs, ... }: {
+          environment.systemPackages = [
+            quickshell.packages.${pkgs.system}.default
+          ];
+        })
+      ];
+    };
+  };
+}
+#+end_src
+
+** Arch Linux
+
+There's an AUR package, so just use your favorite AUR helper:
+
+#+begin_src sh
+yay -S quickshell-git
+#+end_src
+
+Or with paru:
+
+#+begin_src sh
+paru -S quickshell-git
+#+end_src
+
+** Gentoo
+
+For Gentoo you'll need to build from source. Make sure you have the dependencies first:
+
+#+begin_src sh
+emerge --ask dev-qt/qtbase dev-qt/qtdeclarative dev-qt/qtwayland
+#+end_src
+
+Then clone and build:
+
+#+begin_src sh
+git clone https://github.com/outfoxxed/quickshell
+cd quickshell
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+sudo cmake --install build
+#+end_src
+
+* Using These Configs
+
+Clone this repo somewhere:
+
+#+begin_src sh
+git clone https://github.com/tonybanters/quickshell-btw
+#+end_src
+
+** Hyprland
+
+Copy the hyprland config to your quickshell config directory:
+
+#+begin_src sh
+mkdir -p ~/.config/quickshell
+cp -r quickshell-btw/hyprland/* ~/.config/quickshell/
+cp -r quickshell-btw/icons ~/.config/quickshell/
+#+end_src
+
+Add quickshell to your hyprland config:
+
+#+begin_src conf
+exec-once = quickshell
+#+end_src
+
+Or run it manually to test:
+
+#+begin_src sh
+quickshell
+#+end_src
+
+If you want to run a specific config file:
+
+#+begin_src sh
+qs -p ~/.config/quickshell/shell.qml
+#+end_src
+
+** Sway
+
+Copy the sway config to your quickshell config directory:
+
+#+begin_src sh
+mkdir -p ~/.config/quickshell
+cp -r quickshell-btw/sway/* ~/.config/quickshell/
+cp -r quickshell-btw/icons ~/.config/quickshell/
+#+end_src
+
+Add quickshell to your sway config:
+
+#+begin_src conf
+exec quickshell
+#+end_src
+
+You'll also want to disable sway's default bar:
+
+#+begin_src conf
+bar {
+    mode invisible
+}
+#+end_src
+
+Or just remove the bar block entirely from your sway config.
+
+Run it manually to test:
+
+#+begin_src sh
+quickshell
+#+end_src
+
+* Customization
+
+Both configs use the same color scheme (Tokyo Night) and font settings. You can customize them by editing the properties at the top of =shell.qml=:
+
+#+begin_src qml
+// Theme colors
+property color colBg: "#1a1b26"
+property color colFg: "#a9b1d6"
+property color colMuted: "#444b6a"
+property color colCyan: "#0db9d7"
+property color colPurple: "#ad8ee6"
+property color colRed: "#f7768e"
+property color colYellow: "#e0af68"
+property color colBlue: "#7aa2f7"
+
+// Font
+property string fontFamily: "JetBrainsMono Nerd Font"
+property int fontSize: 14
+#+end_src
+
+The icon path is hardcoded to my home directory, so you'll probably want to change that:
+
+#+begin_src qml
+source: "file:///home/tony/.config/quickshell/icons/tonybtw.png"
+#+end_src
+
+Just swap out the path to wherever you put the icons, or use your own.
+
+* Features
+
+Both configs include:
+
+| Widget        | Description                                      |
+|---------------+--------------------------------------------------|
+| Workspaces    | Clickable workspace indicators (1-9)             |
+| Layout        | Current layout mode (Tiled/Floating/etc)         |
+| Active Window | Currently focused window title                   |
+| Kernel        | Running kernel version                           |
+| CPU           | CPU usage percentage                             |
+| Memory        | RAM usage percentage                             |
+| Disk          | Root partition usage percentage                  |
+| Volume        | PipeWire volume level (uses wpctl)               |
+| Clock         | Date and time                                    |
+
+The sway config shows sway-specific layouts (Horizontal, Vertical, Tabbed, Stacking) while the hyprland config shows hyprland layouts (Tiled, Floating, Fullscreen).
